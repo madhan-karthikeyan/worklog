@@ -51,21 +51,98 @@ class Repository(val db: WorklogDatabase, val platform: PlatformServices) {
                 }
                 dao.putPreference(PreferenceRow("analystDefaultsSeeded", "true"))
             }
-            if (dao.preference("journalUpgrade") != "3") {
+            if (dao.preference("minimalDefaultsProfile") != "1") migrateMinimalDefaults()
+            if (dao.preference("journalUpgrade") != "4") {
                 val types = dao.workTypeList()
                 dao.activityList().forEach { activity -> dao.putMeta(ActivityMetaRow(activity.id, types.find { it.name == legacyType(activity.details().category) }?.id)) }
-                listOf("Research session", "Debugging session", "Development update", "Code review", "Meeting notes", "Learning session", "Daily wrap-up").forEachIndexed { index, name ->
-                    val body = listOf("Investigated: \nFound: \nNext: ", "Issue: \nTried: \nResult: ", "Worked on: \nCompleted: \nNext: ", "Reviewed: \nFeedback: \nFollow-up: ", "Discussed: \nDecisions: \nNext: ", "Learned: \nPractised: \nNext: ", "Completed: \nLearned: \nBlocked by: \nTomorrow: ")[index]
-                    val type = listOf("Research", "Debug", "Develop", "Code Review", "Meeting / Discussion", "Learn", "Other")[index]
-                    dao.putTemplate(TemplateRow(newId(), name, body, null, types.find { it.name == type }?.id, false))
-                }
-                dao.putPreference(PreferenceRow("journalUpgrade", "3"))
+                dao.putPreference(PreferenceRow("journalUpgrade", "4"))
             }
             dao.interruptRuns()
             dao.draftList().filter { it.importing }.forEach { dao.putDraft(it.copy(importing = false, importError = "Import was interrupted. Saved files remain; select any missing files again.")) }
             recoverSession()
         }
         initialized = true
+    }
+
+    private suspend fun migrateMinimalDefaults() {
+        val seededBefore = dao.preference("defaultWorkTypesSeeded") == "true" ||
+            dao.preference("analystDefaultsSeeded") == "true" || dao.preference("starterTagsSeeded") == "true"
+        val oldTypeNames = mapOf("Meeting / Discussion" to "Meeting", "Data Visualization" to "Visualization")
+        oldTypeNames.forEach { (oldName, newName) ->
+            val old = dao.workTypeList().firstOrNull { it.name.equals(oldName, true) } ?: return@forEach
+            if (dao.workTypeList().none { it.name.equals(newName, true) }) dao.putWorkType(old.copy(name = newName))
+            else dao.putWorkType(old.copy(archived = true))
+        }
+        if (seededBefore) setOf("Maintenance", "Support", "Administration").forEach { oldName ->
+            dao.workTypeList().firstOrNull { it.name.equals(oldName, true) && !it.archived }?.let { dao.putWorkType(it.copy(archived = true)) }
+        }
+        var types = dao.workTypeList()
+        defaultWorkTypes.filterNot { name -> types.any { it.name.equals(name, true) } }
+            .forEach { name ->
+                val position = (types.maxOfOrNull { it.position } ?: -1) + 1
+                dao.putWorkType(WorkTypeRow(newId(), name, workTypeColors[position % workTypeColors.size], position, false))
+                types = dao.workTypeList()
+            }
+        val defaults = defaultWorkTypes.mapIndexedNotNull { index, name -> types.firstOrNull { it.name.equals(name, true) }?.let { it.copy(position = index) } }
+        defaults.forEach { dao.putWorkType(it) }
+        types.filter { it.name !in defaultWorkTypes && !it.archived }.sortedBy { it.position }
+            .forEachIndexed { index, row -> dao.putWorkType(row.copy(position = defaultWorkTypes.size + index)) }
+
+        val existingTags = dao.tags()
+        starterTags.filterNot { name -> existingTags.any { it.name.equals(name, true) } }
+            .forEach { dao.putTag(TagRow(newId(), it)) }
+        if (seededBefore) {
+            val usedTags = (dao.noteTagList().map { it.tagId } + dao.activityTags().map { it.tagId }).toSet()
+            val retiredDefaults = setOf("testing", "data-quality", "dashboard", "visualization")
+            dao.tags().filter { it.name.lowercase() in retiredDefaults && it.id !in usedTags }.forEach { tag ->
+                dao.deleteTag(tag.id)
+                dao.preferenceList().filter { it.key == "tagColor:${tag.id}" }.forEach { dao.deletePreference(it.key) }
+            }
+        }
+
+        val oldTemplateBodies = mapOf(
+            "Research session" to "Investigated: \nFound: \nNext: ",
+            "Debugging session" to "Issue: \nTried: \nResult: ",
+            "Development update" to "Worked on: \nCompleted: \nNext: ",
+            "Code review" to "Reviewed: \nFeedback: \nFollow-up: ",
+            "Meeting notes" to "Discussed: \nDecisions: \nNext: ",
+            "Learning session" to "Learned: \nPractised: \nNext: ",
+            "Daily wrap-up" to "Completed: \nLearned: \nBlocked by: \nTomorrow: ",
+            "Data cleaning" to "Dataset: \nQuality issue: \nCleaning steps: \nValidation: ",
+            "SQL investigation" to "Question: \nQuery / tables: \nFinding: \nFollow-up: ",
+            "Analysis memo" to "Question: \nMethod: \nObserved result: \nLimitations: \nNext: ",
+            "Dashboard update" to "Data/source: \nChange: \nValidation: \nOpen issue: ",
+        )
+        val renamedTemplates = mapOf(
+            "Research session" to "Research", "Debugging session" to "Debugging",
+            "Development update" to "Development", "Meeting notes" to "Meeting Notes",
+            "Learning session" to "Learning", "Daily wrap-up" to "Daily Review",
+            "Data cleaning" to "Data Cleaning", "SQL investigation" to "SQL Query",
+            "Analysis memo" to "Analysis",
+        )
+        oldTemplateBodies.forEach { (oldName, oldBody) ->
+            val old = dao.templateList().firstOrNull { it.name.equals(oldName, true) } ?: return@forEach
+            if (oldName == "Code review" || oldName == "Dashboard update") {
+                if (old.text == oldBody && !old.pinned && old.projectId == null) dao.deleteTemplate(old.id)
+                return@forEach
+            }
+            val newName = renamedTemplates.getValue(oldName)
+            val same = dao.templateList().firstOrNull { it.name.equals(newName, true) && it.id != old.id }
+            if (same != null) {
+                if (old.text == oldBody && !old.pinned && old.projectId == null) dao.deleteTemplate(old.id)
+                return@forEach
+            }
+            val desired = starterTemplates.first { it.first == newName }
+            dao.putTemplate(old.copy(name = newName, text = if (old.text == oldBody) desired.second else old.text))
+        }
+        val byType = dao.workTypeList().associateBy { it.name }
+        val templates = dao.templateList()
+        starterTemplates.forEach { (name, body, type) ->
+            val current = templates.firstOrNull { it.name.equals(name, true) }
+            if (current == null) dao.putTemplate(TemplateRow(newId(), name, body, null, byType[type]?.id, false))
+            else if (current.name != name) dao.putTemplate(current.copy(name = name))
+        }
+        dao.putPreference(PreferenceRow("minimalDefaultsProfile", "1"))
     }
     suspend fun capture(text: String, projectId: String? = null, workTypeId: String? = null, workItemId: String? = null): RawNoteRow {
         require(text.isNotBlank()) { "Write a work note first." }

@@ -27,9 +27,12 @@ class TimePieChartTest {
         assertEquals((1..30).map { "session-$it" }.toSet(), entries.flatMap { it.sources.sessionIds }.toSet())
     }
     @Test fun everyProjectIconHasAValidVectorAndTheCollectionContainsDistinctWorkSymbols() {
-        assertTrue(projectIconChoices.containsAll(listOf("Code", "Coffee", "Terminal", "Database", "Book", "Science", "Globe", "Briefcase", "Rocket", "Palette", "Music")))
+        assertEquals(listOf("briefcase-business", "database", "chart-no-axes-combined", "graduation-cap", "book-open", "code", "workflow", "brain-circuit", "zap", "folder"), projectIconChoices)
+        assertEquals("folder", projectIconName("Projects"))
+        assertEquals("code", projectIconName("Terminal"))
+        assertEquals("database", projectIconName("Database"))
         projectIconChoices.forEach { assertEquals(24f, navIcon(it).viewportWidth) }
-        assertEquals(projectGlyphPaths.size, projectGlyphPaths.values.distinct().size)
+        assertEquals(projectIconChoices.size, projectIconChoices.map { projectGlyphPaths[it] }.distinct().size)
         assertNotEquals(navIcon("Star"), navIcon("StarFilled"))
     }
 }

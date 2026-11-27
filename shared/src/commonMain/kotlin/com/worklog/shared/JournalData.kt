@@ -27,20 +27,25 @@ val workTypeColors = listOf(
     0xffd47c90L, 0xff8b78c5L, 0xff548a60L, 0xffbf8d34L, 0xff55799fL, 0xffbd6d3dL,
 )
 val workTypeColorNames = listOf("Teal", "Amber", "Blue", "Plum", "Sky", "Olive", "Rose", "Purple", "Green", "Gold", "Steel", "Copper")
-val defaultWorkTypes = listOf("Develop", "Debug", "Research", "Learn", "Testing", "Code Review", "Documentation", "Planning", "Meeting / Discussion", "Analysis", "Data Cleaning", "Data Visualization", "Maintenance", "Support", "Administration", "Other")
-val starterTags = listOf("bug", "follow-up", "meeting", "research", "testing", "sql", "python", "data-quality", "dashboard", "etl", "visualization")
+val defaultWorkTypes = listOf("Develop", "Debug", "Research", "Learn", "Analysis", "Testing", "Data Cleaning", "Visualization", "Code Review", "Documentation", "Planning", "Meeting", "Other")
+val starterTags = listOf("python", "sql", "pandas", "etl", "data", "energy", "research", "bug", "meeting", "report", "follow-up", "learning")
 
 val starterTemplates = listOf(
-    Triple("Research session", "Investigated: \nFound: \nNext: ", "Research"),
-    Triple("Debugging session", "Issue: \nTried: \nResult: ", "Debug"),
-    Triple("Development update", "Worked on: \nCompleted: \nNext: ", "Develop"),
-    Triple("Code review", "Reviewed: \nFeedback: \nFollow-up: ", "Code Review"),
-    Triple("Meeting notes", "Discussed: \nDecisions: \nNext: ", "Meeting / Discussion"),
-    Triple("Learning session", "Learned: \nPractised: \nNext: ", "Learn"),
-    Triple("Daily wrap-up", "Completed: \nLearned: \nBlocked by: \nTomorrow: ", "Other"),
-    Triple("Data cleaning", "Dataset: \nQuality issue: \nCleaning steps: \nValidation: ", "Data Cleaning"),
-    Triple("SQL investigation", "Question: \nQuery / tables: \nFinding: \nFollow-up: ", "Analysis"),
-    Triple("Analysis memo", "Question: \nMethod: \nObserved result: \nLimitations: \nNext: ", "Analysis"),
-    Triple("Dashboard update", "Data/source: \nChange: \nValidation: \nOpen issue: ", "Data Visualization"),
+    Triple("Quick Note", "Note:\nFollow-up:", "Other"),
+    Triple("Learning", "Topic:\nWhat I learned:\nQuestions:", "Learn"),
+    Triple("Research", "Topic:\nSources:\nFindings:\nConclusion:", "Research"),
+    Triple("Development", "Task:\nWork done:\nProgress:\nNext step:", "Develop"),
+    Triple("Debugging", "Problem:\nInvestigation:\nRoot cause:\nSolution:", "Debug"),
+    Triple("SQL Query", "Objective:\nQuery / approach:\nResult:\nNotes:", "Analysis"),
+    Triple("Data Cleaning", "Dataset:\nIssues found:\nChanges made:\nValidation:", "Data Cleaning"),
+    Triple("Analysis", "Question:\nMethod:\nFindings:\nConclusion:", "Analysis"),
+    Triple("Meeting Notes", "Topic:\nDiscussion:\nDecisions:\nAction items:", "Meeting"),
+    Triple("Daily Review", "Completed:\nLearned:\nBlocked by:\nNext priorities:", "Other"),
 )
-fun legacyType(name: String) = when (name) { "Development" -> "Develop"; "Learning" -> "Learn"; "Meeting" -> "Meeting / Discussion"; else -> name }
+fun legacyType(name: String) = when (name) {
+    "Development" -> "Develop"
+    "Learning" -> "Learn"
+    "Meeting / Discussion" -> "Meeting"
+    "Data Visualization" -> "Visualization"
+    else -> name
+}

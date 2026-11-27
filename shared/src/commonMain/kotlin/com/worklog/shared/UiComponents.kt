@@ -192,8 +192,22 @@ internal fun accentHex(value: Long) = value.toString(16).takeLast(6).padStart(6,
 internal fun colorHex(color: Color) = (color.toArgb().toLong() and 0xffffffffL).toString(16).takeLast(6)
 internal fun accentCode(color: Color) = color.toArgb().toLong() and 0xffffffffL
 internal fun ProjectRow.accent(prefs: Map<String, String>) = parseAccent(prefs["projectColor:$id"], id)
-internal fun ProjectRow.icon(prefs: Map<String, String>) = prefs["projectIcon:$id"]?.takeIf { it in projectIconChoices } ?: "Projects"
-internal val projectIconChoices = listOf("Projects", "Code", "Coffee", "Terminal", "Database", "Book", "Science", "Globe", "Briefcase", "Rocket", "Palette", "Music", "Journal", "Insights", "Timer", "Star")
+internal fun ProjectRow.icon(prefs: Map<String, String>) = projectIconName(prefs["projectIcon:$id"])
+internal val projectIconChoices = listOf("briefcase-business", "database", "chart-no-axes-combined", "graduation-cap", "book-open", "code", "workflow", "brain-circuit", "zap", "folder")
+internal fun projectIconName(value: String?) = when (value) {
+    "Briefcase", "briefcase-business" -> "briefcase-business"
+    "Database", "database" -> "database"
+    "Insights", "chart-no-axes-combined" -> "chart-no-axes-combined"
+    "Science", "graduation-cap" -> "graduation-cap"
+    "Book", "Journal", "book-open" -> "book-open"
+    "Code", "Terminal", "code" -> "code"
+    "Globe", "Rocket", "workflow" -> "workflow"
+    "brain-circuit" -> "brain-circuit"
+    "Coffee", "Timer", "Music", "zap" -> "zap"
+    "Palette" -> "chart-no-axes-combined"
+    "Projects", "Star", "folder", null -> "folder"
+    else -> "folder"
+}
 internal fun JournalData.tagAccent(name: String): Color {
     val tag = tags.find { it.name.equals(name, true) }
     return parseAccent(tag?.let { preferences["tagColor:${it.id}"] }, name)
@@ -337,6 +351,16 @@ internal fun navIcon(name: String, strokeWidth: Float = 1.7f): ImageVector = Ima
 }
 
 internal val projectGlyphPaths = mapOf(
+    "briefcase-business" to "M3 7H21V21H3ZM8 7V4H16V7M3 13H21M11 11H13V15H11Z",
+    "database" to "M4 6C4 1 20 1 20 6C20 11 4 11 4 6V18C4 23 20 23 20 18V6M4 12C4 17 20 17 20 12",
+    "chart-no-axes-combined" to "M3 20H21M5 17V12H9V17M12 17V7H16V17M18 17V4M4 9L9 6L13 9L20 3",
+    "graduation-cap" to "M2 9L12 3L22 9L12 15ZM6 12V18C10 21 14 21 18 18V12M22 9V16",
+    "book-open" to "M12 6C8 3 5 3 2 4V20C6 19 9 19 12 22C15 19 18 19 22 20V4C19 3 16 3 12 6V22",
+    "code" to "M8 7L3 12L8 17M16 7L21 12L16 17M14 4L10 20",
+    "workflow" to "M6 4H18V9H6ZM3 16H9V21H3ZM15 16H21V21H15ZM12 9V12M6 12V16M18 12V16M6 12H18",
+    "brain-circuit" to "M9 4C6 2 3 4 4 7C1 9 3 13 5 13C3 16 5 19 8 18C9 22 13 22 13 19V5C13 2 10 2 9 4ZM15 6H19V10H15ZM17 10V14M14 14H20V19H14M8 7H5M8 12H5",
+    "zap" to "M13 2L4 13H11L10 22L20 9H13Z",
+    "folder" to "M3 6H10L12 8H21V20H3Z",
     "Coffee" to "M4 8H16V14C16 21 4 21 4 14ZM16 9C23 8 23 16 16 15M3 22H19M7 2V5M12 2V5",
     "Terminal" to "M3 4H21V20H3ZM6 9L9 12L6 15M12 16H17",
     "Database" to "M4 6C4 1 20 1 20 6C20 11 4 11 4 6V18C4 23 20 23 20 18V6M4 12C4 17 20 17 20 12",
@@ -348,7 +372,18 @@ internal val projectGlyphPaths = mapOf(
     "Palette" to "M12 2C0 2 -1 22 11 22C16 22 10 16 16 16C26 17 24 2 12 2ZM6 9H6.5M10 6H10.5M16 6H16.5M19 11H19.5",
     "Music" to "M9 18V5L21 2V15C21 20 14 20 14 17C14 14 21 14 21 15M9 18C9 23 2 23 2 20C2 17 9 17 9 18",
 )
-internal fun projectIconLabel(icon: String) = when (icon) { "Code" -> "</>"; "Projects" -> "Folder"; "Journal" -> "Notebook"; "Insights" -> "Chart"; else -> icon }
+internal fun projectIconLabel(icon: String) = when (projectIconName(icon)) {
+    "briefcase-business" -> "Briefcase"
+    "database" -> "Database"
+    "chart-no-axes-combined" -> "Analytics"
+    "graduation-cap" -> "Learning"
+    "book-open" -> "Research"
+    "code" -> "Code"
+    "workflow" -> "Automation"
+    "brain-circuit" -> "AI / ML"
+    "zap" -> "Energy"
+    else -> "Folder"
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun ProjectIconPicker(selected: String, choose: (String) -> Unit) {

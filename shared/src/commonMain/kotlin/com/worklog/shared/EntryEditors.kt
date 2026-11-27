@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 @Composable internal fun ProjectEditor(project: ProjectRow?, prefs: Map<String, String>, dismiss: () -> Unit, save: (String, String, String, String) -> Unit) {
     var name by rememberSaveable(project?.id) { mutableStateOf(project?.name.orEmpty()) }; var description by rememberSaveable(project?.id) { mutableStateOf(project?.description.orEmpty()) }
     val initialColor = project?.accent(prefs) ?: stableAccent("new-project")
-    val initialIcon = project?.icon(prefs) ?: "Projects"
+    val initialIcon = project?.icon(prefs) ?: "folder"
     var hex by rememberSaveable(project?.id) { mutableStateOf(prefs["projectColor:${project?.id}"] ?: colorHex(initialColor)) }
     var icon by rememberSaveable(project?.id) { mutableStateOf(initialIcon) }
     val parsed = hex.removePrefix("#").takeIf { it.length == 6 }?.toLongOrNull(16)?.let { it or 0xff000000L }

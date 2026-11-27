@@ -6,12 +6,12 @@ Worklog is a private, offline-first work journal for Android and Linux. Save a t
 
 ## Download
 
-Get the **[v1.0.0 release](https://github.com/madhan-karthikeyan/worklog/releases/tag/v1.0.0)**:
+Get the **[v1.0.1 release](https://github.com/madhan-karthikeyan/worklog/releases/tag/v1.0.1)**:
 
 | Package | Platform | How to run |
 | --- | --- | --- |
-| `Worklog-1.0.0-android-arm64.apk` | Android 8.0+ / ARM64 | Download, allow installation from your chosen browser/file manager, and install. |
-| `Worklog-1.0.0-linux-x64.tar.gz` | Linux x86-64 | Extract and run `Worklog/bin/Worklog`. A Java runtime is included. |
+| `Worklog-1.0.1-android-arm64.apk` | Android 8.0+ / ARM64 | Download, allow installation from your chosen browser/file manager, and install. |
+| `Worklog-1.0.1-linux-x64.tar.gz` | Linux x86-64 | Extract and run `Worklog/bin/Worklog`. A Java runtime is included. |
 | `SHA256SUMS` | Both | Verify downloads with `sha256sum -c SHA256SUMS` in the download directory. |
 
 Windows, macOS and iOS packages are not included. Android notification promotion requires compatible Android/OxygenOS firmware and system opt-in; a front-camera Live Alert is not guaranteed on every phone.
@@ -37,6 +37,8 @@ Windows, macOS and iOS packages are not included. Android notification promotion
 - Versioned local `.worklog` backup/restore including attachments; model files are excluded.
 - Settings shows the selected model path and whether its file is available. Weights load only during inference.
 - Android **Start from scratch** with a destructive warning and exact `RESET` confirmation.
+
+The compact starter work types, tags, template outlines, and project icons are listed in [Default configuration](docs/DEFAULTS.md). Templates are optional prompts; they do not require project or time metadata.
 
 ## Privacy and data protection
 
@@ -92,7 +94,7 @@ Data flow is UI → repository → Room/SQLite, observed through coroutines/Flow
 
 ## Verification and limitations
 
-See the [release verification](docs/RELEASE_1.0.0.md), [final handoff](docs/final_handoff.md) and [polish audit](docs/FINAL_POLISH_AUDIT.md) for exact checks and their limits. Testing on a OnePlus 11R does not establish support across all Android firmware. Desktop launch checks do not constitute a complete desktop usability audit. OCR, voice transcription, cloud sync and team/billing features are outside this release.
+See the [release verification](docs/RELEASE_1.0.1.md), [final handoff](docs/final_handoff.md) and [polish audit](docs/FINAL_POLISH_AUDIT.md) for exact checks and their limits. Testing on a OnePlus 11R does not establish support across all Android firmware. Desktop launch checks do not constitute a complete desktop usability audit. OCR, voice transcription, cloud sync and team/billing features are outside this release.
 
 Third-party components retain their own licences: [notices](docs/THIRD_PARTY_NOTICES.md). Model weights must be obtained separately under their upstream licence.
 
