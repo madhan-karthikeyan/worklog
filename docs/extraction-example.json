@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "sourceRevisionId": "7c08d610-2893-4a34-b3f4-7b74f9258656",
+  "activities": [
+    {
+      "candidateIndex": 0,
+      "projectCandidateIds": [],
+      "title": "Dashboard",
+      "category": null,
+      "workStatus": "UNKNOWN",
+      "workPerformed": null,
+      "outputs": null,
+      "outcome": null,
+      "outcomeKind": "UNKNOWN",
+      "impact": null,
+      "evidence": null,
+      "decisions": null,
+      "blockers": "The source dataset was unavailable.",
+      "nextSteps": null,
+      "dateMention": null,
+      "durationMention": null,
+      "tags": [],
+      "uncertainties": ["The note does not identify a project, date or duration; completion is not claimed."],
+      "grounding": [
+        { "field": "title", "quote": "dashboard" },
+        { "field": "blockers", "quote": "the source dataset was unavailable" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries><package android:name="com.worklog.app" /></queries>
+    <application>
+        <!-- Synthetic data only. The provider also rejects callers outside the two test APK UIDs. -->
+        <provider
+            android:name="com.worklog.app.shared.CaptureFailureProvider"
+            android:authorities="com.worklog.app.test.capture-failure"
+            android:exported="true" />
+    </application>
+</manifest>

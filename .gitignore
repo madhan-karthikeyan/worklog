@@ -1,0 +1,25 @@
+.gradle/
+.gradle-user-home/
+.kotlin/
+.idea/
+**/build/
+local.properties
+captures/
+.DS_Store
+*.iml
+*.jks
+*.keystore
+
+
+.tooling/
+models/
+native/llama.cpp/
+artifacts/
+app/src/main/jniLibs/
+
+# Local editor settings and signing credentials
+.vscode/
+.env
+.env.*
+*.p12
+*.pem

@@ -1,0 +1,14 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="quick_note" android:enabled="true"
+        android:icon="@drawable/ic_worklog" android:shortcutShortLabel="@string/entry_quick_note">
+        <intent android:action="com.worklog.CAPTURE" android:targetPackage="com.worklog.app" android:targetClass="com.worklog.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="start_timer" android:enabled="true"
+        android:icon="@drawable/ic_worklog" android:shortcutShortLabel="@string/entry_timer_short" android:shortcutLongLabel="@string/entry_timer_description">
+        <intent android:action="com.worklog.START_OR_RESUME_TIMER" android:targetPackage="com.worklog.app" android:targetClass="com.worklog.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="active_session" android:enabled="true"
+        android:icon="@drawable/ic_worklog" android:shortcutShortLabel="@string/entry_active_short" android:shortcutLongLabel="@string/entry_active_description">
+        <intent android:action="com.worklog.OPEN_ACTIVE_SESSION" android:targetPackage="com.worklog.app" android:targetClass="com.worklog.app.MainActivity" />
+    </shortcut>
+</shortcuts>

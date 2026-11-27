@@ -1,0 +1,12 @@
+<resources>
+    <string name="entry_quick_note">Quick note</string>
+    <string name="entry_timer_short">Timer</string>
+    <string name="entry_timer">Start/resume</string>
+    <string name="entry_timer_description">Start or resume timer</string>
+    <string name="entry_active_short">Session</string>
+    <string name="entry_active_description">Open active session</string>
+    <string name="entry_attach">Attach</string>
+    <string name="entry_widget_description">Quick note, timer and document capture. Journal details stay private.</string>
+    <string name="entry_failed">Could not open this action. Your saved records are safe. Try again in Worklog.</string>
+    <string name="entry_picker_busy">Finish the current file selection first.</string>
+</resources>

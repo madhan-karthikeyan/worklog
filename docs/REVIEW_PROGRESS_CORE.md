@@ -1,0 +1,50 @@
+# Durable extraction review progress — agreed API
+
+2026-11-27. UX-02 backend contract for the UI/UX session. The originating session granted the 0.9 source window after freezing the verified 0.8 checkpoint. The guarded implementation from `/tmp/worklog-review-core/` is now applied to active core source. **Source is ready for integration; actual build, exported schema and tests remain pending.**
+
+## UI-facing types
+
+```kotlin
+data class ReviewCandidateProgress(
+    val candidateIndex: Int,
+    val decision: String?, // null, SAVED or SKIPPED
+    val activityId: String?,
+    val legacy: Boolean, // inferred from an existing linked activity
+)
+data class ExtractionReviewProgress(
+    val runId: String,
+    val revisionId: String,
+    val current: Boolean,
+    val candidates: List<ReviewCandidateProgress>,
+) {
+    val saved: Int
+    val skipped: Int
+    val remaining: Int
+    val removedSaved: Int // SAVED decisions whose activityId is now null
+    val nextCandidateIndex: Int?
+    val complete: Boolean // remaining == 0
+}
+
+fun JournalData.extractionReviewProgress(runId: String): ExtractionReviewProgress
+suspend fun Repository.extractionReviewProgress(runId: String): ExtractionReviewProgress
+suspend fun Repository.skipReviewCandidate(runId: String, candidateIndex: Int): ExtractionReviewProgress
+suspend fun Repository.finishExtractionReview(runId: String): ExtractionReviewProgress
+```
+
+`candidateIndex` is the stable value inside the persisted candidate, **never an array offset**. `candidates` preserves persisted JSON order. Resume at `nextCandidateIndex`, then look up the matching candidate. Counts are integer counts of candidate decisions, not activity rows. A removed saved activity remains a SAVED decision, is included in `saved` and `removedSaved`, and must be described as removed rather than linked to a missing record. Skipped candidates have no activity. Zero remaining means reviewed; it does not imply any activity was saved.
+
+The progress function requires a decodable persisted proposal with the expected extraction schema/source revision and unique candidate indices in 0..9. `current` means the run's source hash matches both the source revision hash/text and the note's current revision, and the run is READY, APPROVED or REVIEWED. A stale result can be displayed for historical context; mutating APIs reject it. Invalid/missing proposals fail explicitly rather than claiming successful review. Existing run JSON, candidate indices and raw revisions remain unchanged.
+
+`JournalData` gains `reviewDecisions: List<ReviewDecisionRow> = emptyList()`. The UI's database subscriptions must include the new `dao.reviewDecisions()` flow. `Repository.saveActivity` keeps its existing signature. Saving a new candidate validates its stable index against the proposal and atomically persists the activity plus its SAVED decision. No prior SAVED/SKIPPED decision, or inferred legacy save, may be approved again. Editing a saved activity remains supported; a missing/deleted activity cannot be recreated implicitly by an editor save. Manual activity creation without a run is unchanged.
+
+Skip is persisted transactionally; repeated Skip is idempotent, but Skip cannot overwrite Saved. Finish requires zero remaining and stores the run status **REVIEWED**, including all-skipped runs. The UI must replace its direct status=APPROVED writes with `finishExtractionReview`; closing mid-review simply preserves progress. Handle REVIEWED as “Suggestions reviewed”, not “Approved”. Reopening an old APPROVED run infers only source-index-linked activities as saved. It never invents historical skips; unresolved candidates remain reviewable. A new extraction run has separate decisions.
+
+## Persistence and preserving upgrades
+
+Room 7 adds one `review_decisions` table with composite primary key `(runId,candidateIndex)`. `ReviewDecisionRow` contains runId, candidateIndex, revisionId, sourceHash, decision, nullable activityId and createdAt. Run/revision foreign keys cascade; saved activity deletion uses SET_NULL, preserving the review tombstone. Before deleting a valid legacy-linked activity, the application first records that demonstrable saved decision in the same transaction, so deletion cannot resurrect its suggestion. Invalid legacy proposals are not used to fabricate a decision. Decisions are inserted once, not silently overwritten. No extraction JSON/raw history rewrite or migration backfill is planned.
+
+Both Android/desktop builders register preserving migration 6→7; DAO provides flow/list/insert/clear. Backup snapshots gain a default-empty decisions list; snapshot validation checks unique run/index pairs, matching run/revision/hash/candidate, permitted decisions and linked activity provenance. Restore clears decisions before parent rows and restores them after activities. Older backups remain readable; `.worklog` database compatibility includes schemas 3–7. No model weights, raw notes or user data are reset. Schema 7 export must be generated by the designated build session.
+
+## Verification planned
+
+Genuine schema6→7 migration preserves raw notes/extraction JSON/activities; partial review survives reopening and skips create no activities; nonconsecutive candidate indices resume correctly; all-skipped finish is REVIEWED; latest-revision/hash and invalid-candidate checks reject without mutation; concurrent save/save and save/skip cannot create duplicate decisions/activities; activity deletion keeps a truthful SAVED tombstone and blocks reapproval; legacy saves are inferred without guessed skips; versioned archive/snapshot restore retains progress and rejects invalid relationships. Root owns all Gradle/ADB/device verification. No test pass is claimed at this design checkpoint.
