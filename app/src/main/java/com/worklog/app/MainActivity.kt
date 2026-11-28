@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
         services.sessionChanged()
         if (savedInstanceState == null) handleEntryIntent(intent)
         else pendingEntryAction?.let(::handleEntryAction)
-        setContent { WorklogUi(repository, captureRequest, incomingDraft, sessionOpenRequest = sessionOpenRequest) }
+        setContent { WorklogUi(repository, captureRequest, incomingDraft, sessionOpenRequest = sessionOpenRequest, profileChanged = { recreate() }) }
     }
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent); setIntent(intent); handleEntryIntent(intent)

@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
     val timeline = data.timeline(filter)
     val activities = timeline.activities; val notes = timeline.notes; val sessions = timeline.sessions
     val hasFilters = filter.copy(search = "") != defaultJournalFilter()
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxSize().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextField(filter.search, { change(filter.copy(search = it)) }, label = { Text("Search notes and activities") }, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus(); keyboard?.hide() }))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Choice("Dates", filter.datePreset(), journalDatePresets) {

@@ -1,10 +1,12 @@
-# Implementation status (2026-11-27)
+# Implementation status (2026-11-27; post-release phone fixes)
 
 This specification is tracked against the existing Worklog 1.0.0 codebase; it is not a request to restart or replace the stack. Save-first local capture, background local organisation, Android share intake, local attachments, projects/work items, timer/manual time provenance, work-type and tag filters, in-app Insights, local backup/restore, and OnePlus notification fallback are implemented. Current build/device evidence and known gaps are in [UPGRADE_HANDOFF.md](UPGRADE_HANDOFF.md).
 
 Data-analyst defaults now include generic tags (`bug`, `meeting`, `research`, `testing`) and domain tags (`sql`, `python`, `data-quality`, `dashboard`, `etl`, `visualization`), plus both general templates and data-cleaning/SQL/analysis/dashboard templates. The seed-and-reset demonstration does not create `demo-` tags.
 
-The home-screen widget, launcher shortcuts, direct notification text capture and optional voice/OCR remain follow-up work. Treat these as later convenience features, not blockers for the 1.0.0 journal. The note-detail navigation checks and full Android UI sweep remain to be resolved/documented before claiming complete device verification.
+The current untagged phone build also removes the session requirement for note capture, keeps task association through task timers and note capture, isolates queue elapsed updates, caps Insights daily previews, and adds Work/Demo profiles backed by separate local databases. Profile switching carries tags, work types and templates between databases; active timers block switching. The existing Work database remains in place. See `PRODUCT_AUDIT_2026-11-27.md` and `UPGRADE_HANDOFF.md` for test and device-verification details. These changes have not been published as a GitHub release.
+
+The home-screen widget, launcher shortcuts, direct notification text capture and optional voice/OCR remain follow-up work. Profile lifecycle needs automated tests for add/edit/delete and cross-profile migration; profile switching and note isolation were manually verified on the OnePlus. AI progress notifications, external share variants and Live Alert rendering need focused device checks. The note-detail navigation checks and full Android UI sweep remain to be resolved/documented before claiming complete device verification.
 
 ---
 

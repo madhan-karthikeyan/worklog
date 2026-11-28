@@ -6,6 +6,35 @@ suspend fun Repository.saveWorkType(old: WorkTypeRow?, name: String, color: Long
     require(all.none { it.id != old?.id && it.name.equals(name.trim(), true) }) { "A work type with this name already exists." }
     dao.putWorkType(WorkTypeRow(old?.id ?: newId(), name.trim(), color, old?.position ?: (all.maxOfOrNull { it.position } ?: -1) + 1, old?.archived ?: false))
 }
+
+/** Merge profile-local taxonomy rows into shared IDs without breaking journal references. */
+suspend fun Repository.mergeSharedTag(row: TagRow) = transaction {
+    val collision = dao.tags().firstOrNull { it.id != row.id && it.name.equals(row.name, true) }
+    if (collision != null) {
+        val notes = dao.noteTagList().filter { it.tagId == collision.id }
+        val activities = dao.activityTags().filter { it.tagId == collision.id }
+        dao.deleteTag(collision.id)
+        dao.putTag(row)
+        notes.forEach { dao.putNoteTag(it.copy(tagId = row.id)) }
+        activities.forEach { dao.putActivityTag(it.copy(tagId = row.id)) }
+    } else dao.putTag(row)
+}
+
+suspend fun Repository.mergeSharedWorkType(row: WorkTypeRow) = transaction {
+    val collision = dao.workTypeList().firstOrNull { it.id != row.id && it.name.equals(row.name, true) }
+    if (collision != null) {
+        dao.putWorkType(collision.copy(name = "${collision.name} · sync ${collision.id.take(6)}", archived = true))
+        dao.putWorkType(row)
+        dao.reassignContextWorkType(collision.id, row.id)
+        dao.reassignMetaWorkType(collision.id, row.id)
+        dao.reassignTemplateWorkType(collision.id, row.id)
+        dao.reassignSessionWorkType(collision.id, row.id)
+        dao.reassignManualTimeWorkType(collision.id, row.id)
+        dao.reassignDraftWorkType(collision.id, row.id)
+        if (dao.preference("captureType") == collision.id) dao.putPreference(PreferenceRow("captureType", row.id))
+        dao.deleteWorkType(collision.id)
+    } else dao.putWorkType(row)
+}
 suspend fun Repository.moveWorkType(type: WorkTypeRow, direction: Int) = transaction {
     val all = dao.workTypeList(); val at = all.indexOfFirst { it.id == type.id }; val other = all.getOrNull(at + direction) ?: return@transaction
     dao.putWorkType(type.copy(position = other.position)); dao.putWorkType(other.copy(position = type.position))

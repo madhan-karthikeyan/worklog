@@ -51,6 +51,18 @@ class CaptureFirstTest {
             assertNotNull(r.dao.note(note.id)); r.deleteNote(note.id); assertFalse(File(root, file.storageName).exists())
         } finally { db.close(); root.deleteRecursively() }
     }
+
+    @Test fun rawNoteCanBeSavedAndSearchedWithNoSessionOrOptionalMetadata() = runBlocking<Unit> {
+        val directory = Files.createTempDirectory("worklog-session-free-capture").toFile(); val db = openDatabase(File(directory, "journal.db").path)
+        try {
+            val r = Repository(db, services(JournalFileStore(directory, ::openDatabase))); r.initialize()
+            val draft = r.ensureDraft(); r.saveDraft(draft.copy(text = "Fixed the missing monthly records", updatedAt = draft.updatedAt + 1))
+            val saved = r.captureDraft(draft.id)
+            assertEquals("Fixed the missing monthly records", r.dao.revision(saved.note.currentRevisionId)!!.text)
+            assertNull(r.dao.context(saved.note.id)!!.sessionId)
+            assertEquals(saved.note, r.dao.noteList().single())
+        } finally { db.close(); directory.deleteRecursively() }
+    }
     @Test fun captureLinksContextAndTagsToItsSessionAndRejectsSavingAfterThatSessionEnds() = runBlocking<Unit> {
         val root = Files.createTempDirectory("worklog-session-capture").toFile(); val db = openDatabase(File(root, "journal.db").path)
         val r = Repository(db, services(JournalFileStore(root, ::openDatabase)))

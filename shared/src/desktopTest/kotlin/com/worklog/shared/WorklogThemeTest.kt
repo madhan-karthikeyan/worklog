@@ -74,6 +74,22 @@ class WorklogThemeTest {
         org.junit.Assert.assertEquals(worklogColors(true).surfaceContainerHighest, fallback.surfaceContainerHighest)
     }
 
+    @Test fun selectedNavigationPillIsBrighterOnlyInDarkThemesAndKeepsReadableContrast() {
+        worklogPalettes.forEach { palette -> listOf(false, true).forEach { dark -> listOf(false, true).forEach { oled ->
+            val colors = worklogColors(dark, palette, oled)
+            val selected = navigationSelectedContainer(colors)
+            if (dark) {
+                assertEquals("$palette OLED=$oled selected tab matches the primary action background", colors.primary, selected)
+                assertEquals("$palette OLED=$oled selected icon matches primary action content", colors.onPrimary, navigationSelectedContent(colors))
+            } else {
+                assertEquals("$palette light selected color remains unchanged", colors.primaryContainer, selected)
+                assertEquals(colors.onPrimaryContainer, navigationSelectedContent(colors))
+            }
+            assertTrue("$palette dark=$dark OLED=$oled selected icon contrast should remain readable",
+                contrast(navigationSelectedContent(colors), selected) >= 4.5)
+        } } }
+    }
+
     @Test fun projectTagWorkTypeAndThemeChoicesMeetTheTwelveOptionMinimum() {
         assertTrue("Project and tag colors need at least twelve distinct choices.", worklogAccentColors.distinct().size >= 12)
         assertEquals(worklogAccentColors.size, worklogAccentNames.size)

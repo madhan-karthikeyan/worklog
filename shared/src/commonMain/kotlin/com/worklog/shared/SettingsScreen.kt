@@ -10,10 +10,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun SettingsScreen(repository: Repository, prefs: Map<String, String>, manageTypes: () -> Unit, manageTags: () -> Unit, manageTemplates: () -> Unit, backup: () -> Unit, restore: () -> Unit, perform: (String?, suspend () -> Unit) -> Unit) {
+@Composable internal fun SettingsScreen(repository: Repository, prefs: Map<String, String>, manageTypes: () -> Unit, manageTags: () -> Unit, manageTemplates: () -> Unit, backup: () -> Unit, restore: () -> Unit, perform: (String?, suspend () -> Unit) -> Unit, profileChanged: () -> Unit = {}) {
     var diagnostics by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalSoftActions provides true) {
-    LazyColumn(modifier = Modifier.testTag("settings-scroll"), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(bottom = LocalDockClearance.current + 24.dp)) {
+    LazyColumn(modifier = Modifier.testTag("settings-scroll"), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(top = 8.dp, bottom = LocalDockClearance.current + 24.dp)) {
+        if (repository.platform.profiles().isNotEmpty()) item { ProfileSettings(repository.platform, profileChanged) }
         item { QuietCard {
             SettingsHeading("Appearance", "Settings")
             Choice("Theme", prefs["theme"] ?: "System", listOf("System", "Light", "Dark"), subtle = true) { perform(null) { repository.preference("theme", it) } }

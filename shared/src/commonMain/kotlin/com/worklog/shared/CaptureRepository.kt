@@ -4,7 +4,7 @@ const val QUICK_DRAFT = "00000000-0000-4000-8000-000000000001"
 data class SavedCapture(val note: RawNoteRow, val draft: CaptureDraftRow)
 
 suspend fun Repository.ensureDraft(id: String = QUICK_DRAFT): CaptureDraftRow = transaction {
-    dao.draft(id) ?: CaptureDraftRow(id, projectId = if (id == QUICK_DRAFT) dao.preference("captureProject")?.takeIf { dao.project(it)?.status == "ACTIVE" } ?: dao.currentSession()?.projectId else null, workTypeId = if (id == QUICK_DRAFT) dao.preference("captureType")?.takeIf { value -> dao.workTypeList().any { it.id == value && !it.archived } } else null, updatedAt = wallTime()).also { dao.putDraft(it) }
+    dao.draft(id) ?: CaptureDraftRow(id, projectId = if (id == QUICK_DRAFT) dao.preference("captureProject")?.takeIf { dao.project(it)?.status == "ACTIVE" } ?: dao.currentSession()?.projectId else null, workTypeId = if (id == QUICK_DRAFT) dao.preference("captureType")?.takeIf { value -> dao.workTypeList().any { it.id == value && !it.archived } } ?: dao.currentSession()?.workTypeId else null, workItemId = if (id == QUICK_DRAFT) dao.currentSession()?.workItemId else null, updatedAt = wallTime()).also { dao.putDraft(it) }
 }
 // Timestamp versions reject delayed keystroke writes after capture or a newer draft edit.
 suspend fun Repository.saveDraft(row: CaptureDraftRow): CaptureDraftRow = transaction {
@@ -42,7 +42,9 @@ suspend fun Repository.captureDraft(id: String, sessionId: String? = null): Save
     require(draft.text.isNotBlank() || files.isNotEmpty() || !draft.sourceUrl.isNullOrBlank()) { "Write a note or attach a file first." }
     val projectId = if (session != null) session.projectId else draft.projectId
     val workTypeId = if (session != null) session.workTypeId else draft.workTypeId
-    val workItemId = if (session != null) null else draft.workItemId
+    // Keep task provenance when a note is captured from a task-linked session.
+    // An explicit draft task wins, which supports capture from a task detail screen.
+    val workItemId = draft.workItemId ?: session?.workItemId
     projectId?.let { require(dao.project(it)?.let { p -> p.status == "ACTIVE" || session?.projectId == p.id } == true) { "Choose an active project." } }
     workTypeId?.let { require(dao.workTypeList().any { t -> t.id == workTypeId && (!t.archived || session?.workTypeId == t.id) }) { "Choose an active work type." } }
     validateWorkItem(workItemId, projectId)

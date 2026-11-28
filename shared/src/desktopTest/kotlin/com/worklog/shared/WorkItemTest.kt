@@ -56,6 +56,15 @@ class WorkItemTest {
         r.changeNoteContext(saved.note.id, p.id, null); assertEquals(task.id, r.dao.context(saved.note.id)!!.workItemId)
         r.changeNoteContext(saved.note.id, p.id, null, ""); assertNull(r.dao.context(saved.note.id)!!.workItemId)
     } }
+    @Test fun sessionLinkedCaptureRetainsItsTaskContext() = runBlocking<Unit> { fixture { r, _ ->
+        r.project(null, "Job Prep", ""); val project = r.dao.projectList().single(); val task = r.saveWorkItem(null, project.id, "Learn Pandas")
+        val session = r.startSession(project.id, task.id)
+        val draft = r.ensureDraft(); r.saveDraft(draft.copy(text = "Practised groupby", projectId = project.id, workItemId = task.id, updatedAt = draft.updatedAt + 1))
+        val saved = r.captureDraft(draft.id, session.id)
+        assertEquals(task.id, r.dao.context(saved.note.id)!!.workItemId)
+        assertEquals(session.id, r.dao.context(saved.note.id)!!.sessionId)
+        assertEquals(task.id, r.dao.session(session.id)!!.workItemId)
+    } }
     @Test fun archivingAndDeletionPreserveTaskHistoryAndPreventReparenting() = runBlocking<Unit> { fixture { r, _ ->
         r.project(null, "Project", ""); val p = r.dao.projectList().single(); val task = r.saveWorkItem(null, p.id, "Investigate parser")
         val note = r.capture("Found a missing header", p.id, workItemId = task.id)

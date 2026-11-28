@@ -101,12 +101,14 @@ interface WorklogDao {
     @Query("SELECT * FROM tags ORDER BY name COLLATE NOCASE") fun tagFlow(): Flow<List<TagRow>>
     @Upsert suspend fun putTag(row: TagRow)
     @Query("DELETE FROM tags WHERE id=:id") suspend fun deleteTag(id: String)
+    @Query("UPDATE OR IGNORE note_tags SET tagId=:toId WHERE tagId=:fromId") suspend fun reassignNoteTag(fromId: String, toId: String)
     @Query("SELECT * FROM note_tags") fun noteTags(): Flow<List<NoteTagRow>>
     @Query("SELECT * FROM note_tags") suspend fun noteTagList(): List<NoteTagRow>
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun putNoteTag(row: NoteTagRow)
     @Query("DELETE FROM note_tags WHERE noteId=:id") suspend fun clearNoteTags(id: String)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun putActivityTag(row: ActivityTagRow)
     @Query("DELETE FROM activity_tags WHERE activityId=:id") suspend fun clearTags(id: String)
+    @Query("UPDATE OR IGNORE activity_tags SET tagId=:toId WHERE tagId=:fromId") suspend fun reassignActivityTag(fromId: String, toId: String)
     @Query("SELECT * FROM work_sessions ORDER BY startedAt DESC") fun sessions(): Flow<List<SessionRow>>
     @Query("SELECT * FROM work_sessions WHERE state IN ('ACTIVE','PAUSED','INTERRUPTED') LIMIT 1") suspend fun currentSession(): SessionRow?
     @Query("SELECT * FROM work_sessions WHERE id=:id") suspend fun session(id: String): SessionRow?
@@ -149,6 +151,13 @@ interface WorklogDao {
     @Upsert suspend fun putLegacy(row: LegacyEntryRow)
     @Query("SELECT * FROM work_types ORDER BY position, name") fun workTypes(): Flow<List<WorkTypeRow>>
     @Query("SELECT * FROM work_types ORDER BY position, name") suspend fun workTypeList(): List<WorkTypeRow>
+    @Query("DELETE FROM work_types") suspend fun clearWorkTypes()
+    @Query("UPDATE note_context SET workTypeId=:toId WHERE workTypeId=:fromId") suspend fun reassignContextWorkType(fromId: String, toId: String)
+    @Query("UPDATE activity_meta SET workTypeId=:toId WHERE workTypeId=:fromId") suspend fun reassignMetaWorkType(fromId: String, toId: String)
+    @Query("UPDATE templates SET workTypeId=:toId WHERE workTypeId=:fromId") suspend fun reassignTemplateWorkType(fromId: String, toId: String)
+    @Query("UPDATE work_sessions SET workTypeId=:toId WHERE workTypeId=:fromId") suspend fun reassignSessionWorkType(fromId: String, toId: String)
+    @Query("UPDATE manual_time SET workTypeId=:toId WHERE workTypeId=:fromId") suspend fun reassignManualTimeWorkType(fromId: String, toId: String)
+    @Query("UPDATE capture_drafts SET workTypeId=:toId WHERE workTypeId=:fromId") suspend fun reassignDraftWorkType(fromId: String, toId: String)
     @Upsert suspend fun putWorkType(row: WorkTypeRow)
     @Query("DELETE FROM work_types WHERE id=:id") suspend fun deleteWorkType(id: String)
     @Query("SELECT * FROM note_context") fun contexts(): Flow<List<NoteContextRow>>

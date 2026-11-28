@@ -28,10 +28,9 @@ import kotlinx.coroutines.isActive
     var overview by rememberSaveable { mutableStateOf(false) }
     var addLink by remember { mutableStateOf(false) }; var link by rememberSaveable { mutableStateOf("") }
     val count = data.notes.count { localDate(it.createdAt) == today() }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = LocalDockClearance.current + 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        sessionContent()
-        if (captureSession != null) {
-            QuietCard {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = LocalDockClearance.current + 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (captureSession == null) sessionContent()
+        QuietCard {
                 SectionTitle("Quick capture")
                 TextField(raw, write, shape = MaterialTheme.shapes.large, label = { Text("Note") }, enabled = !loading, modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("capture-note"), minLines = 3, maxLines = 8)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -40,8 +39,12 @@ import kotlinx.coroutines.isActive
                     Button(onClick = save, enabled = (raw.isNotBlank() || draftFiles.isNotEmpty() || draft?.sourceUrl != null) && !busy && !loading && draft?.importing != true) { Text(if (loading) "Opening…" else if (busy) "Saving…" else "Save note") }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    data.projectName(captureSession.projectId)?.let { TypePill(it, accentCode(data.projects.find { p -> p.id == captureSession.projectId }?.accent(data.preferences) ?: stableAccent(it))) }
-                    data.types.find { it.id == captureSession.workTypeId }?.let { TypePill(it.name, it.color) }
+                    val projectId = captureSession?.projectId ?: draft?.projectId
+                    val workTypeId = captureSession?.workTypeId ?: draft?.workTypeId
+                    data.projectName(projectId)?.let { TypePill(it, accentCode(data.projects.find { p -> p.id == projectId }?.accent(data.preferences) ?: stableAccent(it))) }
+                    data.types.find { it.id == workTypeId }?.let { TypePill(it.name, it.color) }
+                    (captureSession?.workItemId ?: draft?.workItemId)?.let { id -> data.workItems.find { it.id == id }?.let { TypePill(it.title, accentCode(stableAccent(it.title))) } }
+                    if (captureSession == null && draft?.projectId == null && draft?.workTypeId == null) Text("Optional details can be added later.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 selectedTagIds.singleOrNull()?.let { id -> data.tags.find { it.id == id }?.let { TypePill("#${it.name}", accentCode(data.tagAccent(it.name))) } }
                 if (details) {
@@ -64,8 +67,8 @@ import kotlinx.coroutines.isActive
                         }
                     }
                 }
-            }
         }
+        if (captureSession != null) sessionContent()
         if (processingCount + readyCount + failedCount > 0) QuietCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {

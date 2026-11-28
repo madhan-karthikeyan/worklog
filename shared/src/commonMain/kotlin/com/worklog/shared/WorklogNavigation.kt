@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -29,8 +30,8 @@ import androidx.compose.ui.unit.dp
             var expanded by remember { mutableStateOf(false) }
             GlassSurface(dock = true) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                        Icon(remember(selected) { navIcon(selected, 2f) }, null, Modifier.padding(4.dp).size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Surface(shape = CircleShape, color = navigationSelectedContainer(MaterialTheme.colorScheme)) {
+                        Icon(remember(selected) { navIcon(selected, 2f) }, null, Modifier.padding(4.dp).size(20.dp), tint = navigationSelectedContent(MaterialTheme.colorScheme))
                     }
                     Text(selected, style = MaterialTheme.typography.labelLarge)
                     Box {
@@ -47,12 +48,21 @@ import androidx.compose.ui.unit.dp
             Row(Modifier.selectableGroup().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 destinations.forEach { name ->
                     val active = name == selected
-                    val background by animateColorAsState(if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, tween(180))
-                    val foreground by animateColorAsState(if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, tween(180))
-                    Box(Modifier.weight(1f).heightIn(min = 52.dp), contentAlignment = Alignment.Center) {
-                        Surface(shape = RoundedCornerShape(26.dp), color = background, contentColor = foreground, modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(active, role = Role.Tab, onClick = { choose(name) }).semantics(mergeDescendants = true) { contentDescription = name }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Icon(remember(name) { navIcon(name, 2f) }, null, Modifier.size(22.dp))
+                    val background by animateColorAsState(
+                        if (active) navigationSelectedContainer(MaterialTheme.colorScheme) else Color.Transparent,
+                        tween(180),
+                    )
+                    val foreground by animateColorAsState(if (active) navigationSelectedContent(MaterialTheme.colorScheme) else MaterialTheme.colorScheme.onSurfaceVariant, tween(180))
+                    Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.Center) {
+                        Surface(shape = RoundedCornerShape(24.dp), color = background, contentColor = foreground, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .selectable(active, role = Role.Tab, onClick = { choose(name) })
+                                    .semantics(mergeDescendants = true) { contentDescription = name },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(remember(name) { navIcon(name, 2f) }, contentDescription = name, modifier = Modifier.size(24.dp))
                             }
                         }
                     }
@@ -61,3 +71,12 @@ import androidx.compose.ui.unit.dp
         }
     }
 }
+
+/** Match the dark-theme selected tab to the app's primary action (for example, Start session). */
+internal fun navigationSelectedContainer(colors: ColorScheme): Color =
+    if (colors.surface.luminance() < .5f) colors.primary
+    else colors.primaryContainer
+
+internal fun navigationSelectedContent(colors: ColorScheme): Color =
+    if (colors.surface.luminance() < .5f) colors.onPrimary
+    else colors.onPrimaryContainer

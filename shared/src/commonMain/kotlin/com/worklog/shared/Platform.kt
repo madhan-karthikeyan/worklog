@@ -10,9 +10,17 @@ expect fun sha256(value: String): String
 expect fun bootIdentity(): String
 expect fun monotonicTime(): Long
 
+data class WorklogProfile(val id: String, val name: String, val icon: String)
+
 interface PlatformServices {
     val platformName: String
     val canClearJournal: Boolean get() = false
+    fun profiles(): List<WorklogProfile> = emptyList()
+    fun activeProfileId(): String? = null
+    suspend fun createProfile(name: String, icon: String): WorklogProfile? = null
+    suspend fun updateProfile(profile: WorklogProfile) {}
+    suspend fun deleteProfile(id: String) {}
+    suspend fun selectProfile(id: String) {}
     fun cancelBackgroundWork() {}
     suspend fun modelAvailable(path: String): Boolean? = null
     val localFilesAvailable: Boolean get() = false

@@ -57,10 +57,12 @@ internal val LocalSoftActions = staticCompositionLocalOf { true }
     val shape = RoundedCornerShape(if (dock) WorklogDesign.dockRadius else WorklogDesign.cardRadius)
     val base = colors.surfaceContainer
     val tint = accent ?: colors.primary
+    // The dock gets a slightly denser frosted layer so scrolling text beneath it
+    // is softened visually without blurring the dock's icons or labels.
     val material = Brush.linearGradient(listOf(
-        lerp(base, tint, if (dock) .09f else .035f).copy(alpha = if (dock) .88f else .96f),
-        colors.surfaceContainerLow.copy(alpha = if (dock) .86f else .94f),
-        lerp(base, tint, .025f).copy(alpha = if (dock) .9f else .97f)))
+        lerp(base, tint, if (dock) .09f else .035f).copy(alpha = if (dock) .93f else .96f),
+        colors.surfaceContainerLow.copy(alpha = if (dock) .91f else .94f),
+        lerp(base, tint, .025f).copy(alpha = if (dock) .94f else .97f)))
     val edge = Brush.linearGradient(listOf(
         Color.White.copy(alpha = if (dark) .2f else .9f),
         colors.outlineVariant.copy(alpha = .2f),

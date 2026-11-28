@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.dp
         }
     }
     val f = JournalFilter(project = project, from = start, to = end)
-    LazyColumn(modifier = Modifier.testTag("insights-scroll"), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = LocalDockClearance.current + 24.dp)) {
+    LazyColumn(modifier = Modifier.testTag("insights-scroll"), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(top = 8.dp, bottom = LocalDockClearance.current + 24.dp)) {
         item { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("Today", "Yesterday", "Last 7 days", "This week", "Last 30 days", "This month", "Custom").forEach { value -> WorklogFilterChip(range == value, { range = value; anchor = today() }, label = { Text(value) }) } } }
         item { Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             IconButton(onClick = { shiftPeriod(-1) }, modifier = Modifier.semantics { contentDescription = "Previous insights period" }) { Text("‹", style = MaterialTheme.typography.titleLarge) }
@@ -95,12 +95,14 @@ import androidx.compose.ui.unit.dp
             else {
                 val byDay = rows.groupBy { it.workDate }; val days = daysInRange(start, end, 367)
                 item { QuietCard { SectionTitle("Activity by day")
-                    if (days.size > 366) Text("Showing the first 366 days. Narrow the range for more detail.", style = MaterialTheme.typography.bodySmall)
-                    days.take(366).forEach { day -> val dayRows = byDay[day].orEmpty(); BreakdownRow(day, dayRows.size, byDay.values.maxOfOrNull { it.size } ?: 1, if (dayRows.isEmpty()) "No records · time unknown" else timeSummary(activityTotals(dayRows))) { open(f.copy(from = day, to = day)) } }
+                    val visibleDays = days.takeLast(14)
+                    if (days.size > visibleDays.size) Text("Showing the latest ${visibleDays.size} days. Browse the full range in Journal.", style = MaterialTheme.typography.bodySmall)
+                    visibleDays.forEach { day -> val dayRows = byDay[day].orEmpty(); BreakdownRow(day, dayRows.size, byDay.values.maxOfOrNull { it.size } ?: 1, if (dayRows.isEmpty()) "No records · time unknown" else timeSummary(activityTotals(dayRows))) { open(f.copy(from = day, to = day)) } }
+                    if (days.size > visibleDays.size) WorklogActionButton(onClick = { open(f) }) { Text("Open full range in Journal") }
                 } }
                 item { QuietCard { SectionTitle("Recorded duration by day")
                     val max = byDay.values.maxOf { activityTotals(it).let { t -> t.explicitSeconds + t.estimatedSeconds } }.coerceAtLeast(1)
-                    byDay.toSortedMap().forEach { (day, entries) -> val t = activityTotals(entries)
+                    byDay.toSortedMap().entries.toList().takeLast(14).forEach { (day, entries) -> val t = activityTotals(entries)
                         WorklogActionButton(onClick = { open(f.copy(from = day, to = day)) }, contentPadding = PaddingValues(0.dp)) { Text(day) }
                         if (t.explicitSeconds > 0) { Text("${minutesLabel(t.explicitSeconds)} explicit", style = MaterialTheme.typography.bodySmall); LinearProgressIndicator(progress = { (t.explicitSeconds.toFloat() / max).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth()) }
                         if (t.estimatedSeconds > 0) { Text("${minutesLabel(t.estimatedSeconds)} estimated", style = MaterialTheme.typography.bodySmall); LinearProgressIndicator(progress = { (t.estimatedSeconds.toFloat() / max).coerceIn(0f, 1f) }, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.fillMaxWidth()) }

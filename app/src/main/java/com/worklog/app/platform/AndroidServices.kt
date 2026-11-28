@@ -3,6 +3,8 @@ package com.worklog.app.platform
 import android.content.Context
 import android.net.Uri
 import com.worklog.shared.*
+import com.worklog.app.WorklogApplication
+import com.worklog.app.databaseNameForProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -23,6 +25,65 @@ class AndroidServices(val context: Context) : PlatformServices {
     override val canShareFiles = true
     override val platformName = "Android"
     override val canClearJournal = true
+    override fun profiles(): List<WorklogProfile> = (context.applicationContext as WorklogApplication).profiles.all()
+    override fun activeProfileId(): String = (context.applicationContext as WorklogApplication).profiles.activeId()
+    override suspend fun createProfile(name: String, icon: String): WorklogProfile {
+        val app = context.applicationContext as WorklogApplication
+        val profile = app.profiles.create(name, icon)
+        val target = Repository(openDatabase(context, context.getDatabasePath(databaseNameForProfile(profile.id)).absolutePath), this)
+        try {
+            target.initialize()
+            synchronizeSharedCatalog(app.sharedRepository, target)
+        } catch (failure: Throwable) { target.db.close(); context.deleteDatabase(databaseNameForProfile(profile.id)); app.profiles.delete(profile.id); throw failure }
+        finally { target.db.close() }
+        return profile
+    }
+    override suspend fun updateProfile(profile: WorklogProfile) { (context.applicationContext as WorklogApplication).profiles.update(profile) }
+    override suspend fun deleteProfile(id: String) {
+        val app = context.applicationContext as WorklogApplication
+        require(id != app.profiles.activeId()) { "Switch to another profile before deleting this one." }
+        // Attachment ids are unique, but an imported backup may have been restored into two profiles.
+        // Keep any file still referenced by another profile's database.
+        val otherReferences = app.profiles.all().filter { it.id != id }.flatMap { other ->
+            val file = context.getDatabasePath(databaseNameForProfile(other.id))
+            if (!file.exists()) emptyList<String>() else {
+                val otherDb = openDatabase(context, file.absolutePath)
+                try { otherDb.dao().attachmentList().map { row -> row.storageName } } finally { otherDb.close() }
+            }
+        }.toSet()
+        val profileDb = openDatabase(context, context.getDatabasePath(databaseNameForProfile(id)).absolutePath)
+        try { store.removeUnusedAttachments(profileDb.dao().attachmentList().filterNot { it.storageName in otherReferences }, emptyList()) } finally { profileDb.close() }
+        app.closeProfile(id); context.deleteDatabase(databaseNameForProfile(id)); app.profiles.delete(id)
+    }
+    override suspend fun selectProfile(id: String) {
+        val app = context.applicationContext as WorklogApplication
+        val source = app.sharedRepository
+        require(source.dao.currentSession()?.state != "ACTIVE") { "Pause or stop the running timer before switching profiles." }
+        require(app.profiles.all().any { it.id == id }) { "This profile no longer exists." }
+        if (id != app.profiles.activeId()) {
+            val target = Repository(openDatabase(context, context.getDatabasePath(databaseNameForProfile(id)).absolutePath), this)
+            try { target.initialize(); synchronizeSharedCatalog(source, target) } finally { target.db.close() }
+        }
+        app.profiles.select(id)
+        app.sharedRepository
+        sessionChanged()
+    }
+    private suspend fun synchronizeSharedCatalog(source: Repository, target: Repository) {
+        val sourceTags = source.dao.tags(); val targetTags = target.dao.tags()
+        val sourceTagNames = sourceTags.map { it.name.lowercase() }.toSet()
+        targetTags.filterNot { it.name.lowercase() in sourceTagNames }.forEach { target.dao.deleteTag(it.id) }
+        sourceTags.forEach { target.mergeSharedTag(it) }
+
+        val sourceTypes = source.dao.workTypeList(); val targetTypes = target.dao.workTypeList()
+        val sourceTypeNames = sourceTypes.map { it.name.lowercase() }.toSet()
+        targetTypes.filterNot { it.name.lowercase() in sourceTypeNames }.forEach { target.dao.putWorkType(it.copy(archived = true)) }
+        sourceTypes.forEach { target.mergeSharedWorkType(it) }
+        target.dao.clearTemplates()
+        source.dao.templateList().forEach { target.dao.putTemplate(it.copy(projectId = null)) }
+        val sourceColorPrefs = source.dao.preferenceList().filter { it.key.startsWith("tagColor:") }.associateBy { it.key }
+        target.dao.preferenceList().filter { it.key.startsWith("tagColor:") && it.key !in sourceColorPrefs }.forEach { target.dao.deletePreference(it.key) }
+        sourceColorPrefs.values.forEach { target.dao.putPreference(it) }
+    }
     override fun cancelBackgroundWork() { context.stopService(android.content.Intent(context, OrganisationService::class.java)) }
     override suspend fun modelAvailable(path: String): Boolean = checkLocalModelFile(path)
     override val localFilesAvailable = true
@@ -48,7 +109,7 @@ class AndroidServices(val context: Context) : PlatformServices {
     }
     override suspend fun createBackup(): String? {
         repository.checkpointSession()
-        val file = store.createBackup(context.getDatabasePath("worklog.db"))
+        val file = store.createBackup(context.getDatabasePath(databaseNameForProfile(activeProfileId())))
         try {
             val uri = suspendCancellableCoroutine<Uri?> { c -> pendingExport = c; c.invokeOnCancellation { pendingExport = null }; (exportPicker ?: error("Open Worklog to save a backup."))("Worklog-${today()}.worklog") } ?: return null
             withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri, "wt").use { output -> requireNotNull(output); file.inputStream().use { it.copyTo(output) } } }

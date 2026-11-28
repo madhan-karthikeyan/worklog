@@ -72,9 +72,9 @@ import androidx.compose.ui.unit.dp
     }
 }
 
-@Composable internal fun SwitchSessionDialog(session: SessionRow, data: JournalData, initialProject: String?, close: () -> Unit, switch: (String?, String?) -> Unit) {
-    var project by rememberSaveable { mutableStateOf(initialProject) }; var type by rememberSaveable { mutableStateOf(session.workTypeId) }
+@Composable internal fun SwitchSessionDialog(session: SessionRow, data: JournalData, initialProject: String?, initialWorkItem: String? = null, close: () -> Unit, switch: (String?, String?, String?) -> Unit) {
+    var project by rememberSaveable(session.id, initialProject) { mutableStateOf(initialProject) }; var item by rememberSaveable(session.id, initialWorkItem) { mutableStateOf(initialWorkItem) }; var type by rememberSaveable(session.id) { mutableStateOf(session.workTypeId) }
     AlertDialog(onDismissRequest = close, title = { Text("Switch work session") }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ProjectChoice(data.projects, project, { project = it }); WorkTypeChoice(data.types, type, { type = it }, label = "Working on")
-    } }, confirmButton = { WorklogActionButton(onClick = { switch(project, type) }, enabled = project != session.projectId || type != session.workTypeId) { Text("Stop & switch") } }, dismissButton = { WorklogActionButton(onClick = close) { Text("Keep current") } })
+        ProjectChoice(data.projects, project, { project = it; item = null }); WorkItemChoice(data.workItems, item, project, { item = it }); WorkTypeChoice(data.types, type, { type = it }, label = "Working on")
+    } }, confirmButton = { WorklogActionButton(onClick = { switch(project, item, type) }, enabled = project != session.projectId || item != session.workItemId || type != session.workTypeId) { Text("Stop & switch") } }, dismissButton = { WorklogActionButton(onClick = close) { Text("Keep current") } })
 }
